@@ -78,14 +78,26 @@ jobs:
   docker-build:
     name: Build Docker Image
     needs: [docker-lint, maven-build]
+    # Explicit, so Dependabot PRs (read-only token by default) can run it.
+    # No cloud login: the base image is public, and docker-push logs in itself.
+    permissions:
+      contents: read
+      id-token: write
     uses: entur/gha-docker/.github/workflows/build.yml@v1
     with:
+      authenticate: false
       dockerfile: Dockerfile
       build_artifact_name: jar-artifact
       build_artifact_path: target
   docker-scan:
     name: Scan Docker Image
     needs: docker-build
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      security-events: write
+      actions: read
     uses: entur/gha-security/.github/workflows/docker-scan.yml@v2
     secrets: inherit
     with:
