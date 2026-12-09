@@ -28,6 +28,8 @@ name: Docker Build and Push
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 jobs:
   docker-lint:
@@ -35,20 +37,73 @@ jobs:
     uses: entur/gha-docker/.github/workflows/lint.yml@v1
     with:
       dockerfile: Dockerfile
+  maven-build:
+    name: Maven Build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # Pinned Maven instead of the runner's, so plugin defaults do not change with the runner image.
+      - name: Install Maven 3.9.16
+        env:
+          MAVEN_VERSION: 3.9.16
+          MAVEN_SHA512: 831a8591fe20c8243b1dbe7d71e3244f31d1665b0804b2e825e38cbbe5ce0cafb8338851f90780735568773e0a6cd07bbec107cda0b896b008b861075358b6f6
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/maven.tar.gz" "https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz"
+          echo "${MAVEN_SHA512}  $RUNNER_TEMP/maven.tar.gz" | sha512sum -c -
+          mkdir -p "$RUNNER_TEMP/maven"
+          tar -xzf "$RUNNER_TEMP/maven.tar.gz" -C "$RUNNER_TEMP/maven" --strip-components=1
+          echo "$RUNNER_TEMP/maven/bin" >> "$GITHUB_PATH"
+      - name: Build with Maven
+        run: |
+          mvn -v
+          mvn -B -q -f core/pom.xml install -DskipTests
+          mvn -B -q -f storage/file/pom.xml install -DskipTests
+          mvn -B -q -f storage/bigquery/pom.xml install -DskipTests
+          mvn -B -q -f storage/gcs/pom.xml install -DskipTests
+          mvn -B -q -f reference/otp/pom.xml package -DskipTests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jar-artifact
+          path: reference/otp/target/trakpi.jar
+          retention-days: 1
   docker-build:
     name: Build Docker Image
-    needs: docker-lint
+    needs: [docker-lint, maven-build]
+    # Explicit, so Dependabot PRs (read-only token by default) can run it.
+    # No cloud login: the base image is public, and docker-push logs in itself.
+    permissions:
+      contents: read
+      id-token: write
     uses: entur/gha-docker/.github/workflows/build.yml@v1
     with:
+      authenticate: false
       dockerfile: Dockerfile
+      build_artifact_name: jar-artifact
+      build_artifact_path: target
   docker-scan:
     name: Scan Docker Image
     needs: docker-build
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      security-events: write
+      actions: read
     uses: entur/gha-security/.github/workflows/docker-scan.yml@v2
     secrets: inherit
     with:
       image_artifact: ${{ needs.docker-build.outputs.image_artifact }}
   docker-push:
     name: Push Docker Image
+    if: github.event_name == 'push'
     needs: docker-scan
     uses: entur/gha-docker/.github/workflows/push.yml@v1

@@ -1,5 +1,5 @@
-**/target/
-.git/
-.idea/
-results/
-.terraform/
+# Only the jar from CI is needed. target/ must be re-included before its contents can be.
+*
+!target
+target/*
+!target/trakpi.jar
