@@ -56,8 +56,8 @@ internal class InMemoryStorage(private val failCreate: (String) -> Boolean = { f
         val values = objects.keys.filter { prefix != null && it.startsWith(prefix) }.map { name -> blobs.getOrPut(name) { testBlob(storage, BlobId.of(BUCKET, name)) } }
         return object : Page<Blob> {
             override fun hasNextPage() = false
-            override fun getNextPageToken(): String? = null
-            override fun getNextPage(): Page<Blob>? = null
+            override fun getNextPageToken(): String = ""
+            override fun getNextPage(): Page<Blob> = throw NoSuchElementException("No next page")
             override fun iterateAll(): Iterable<Blob> = values
             override fun getValues(): Iterable<Blob> = values
         }

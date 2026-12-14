@@ -47,7 +47,7 @@ class SearchTimeWriter(private val zone: ZoneId = ZoneId.of("Europe/Oslo")) {
                 .filterIsInstance<OperationDefinition>()
                 .flatMap { it.variableDefinitions }
                 .filter { it.defaultValue != null && it.defaultValue !is NullValue }
-                .mapTo(variablesWithDefault) { it.name }
+                .mapNotNullTo(variablesWithDefault) { it.name }
             val definitions =
                 document.definitions.map { definition ->
                     if (definition is OperationDefinition) definition.transform { it.selectionSet(fillSelections(definition.selectionSet, parent = null)) }
