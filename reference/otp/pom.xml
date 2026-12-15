@@ -17,7 +17,7 @@
         <storage.bigquery.version>1.0.0-SNAPSHOT</storage.bigquery.version>
         <storage.gcs.version>1.0.0-SNAPSHOT</storage.gcs.version>
         <serialization.version>1.11.0</serialization.version>
-        <graphql.java.version>22.3</graphql.java.version>
+        <graphql.java.version>26.2</graphql.java.version>
         <fabric8.version>6.13.4</fabric8.version>
         <junit.version>5.11.4</junit.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
