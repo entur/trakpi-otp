@@ -79,7 +79,7 @@ jobs:
 
       - name: Get GKE credentials
         if: steps.gate.outputs.changed == 'true'
-        uses: google-github-actions/get-gke-credentials@v2
+        uses: google-github-actions/get-gke-credentials@v3
         with:
           cluster_name: ${{ env.GKE_CLUSTER }}
           location: ${{ env.GKE_LOCATION }}
