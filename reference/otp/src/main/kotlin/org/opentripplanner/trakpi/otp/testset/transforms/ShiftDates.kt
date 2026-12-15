@@ -95,7 +95,7 @@ class ShiftDates(
 
     private fun shiftValue(value: Value<*>): Value<*> =
         when (value) {
-            is StringValue -> shiftText(value.value)?.let { StringValue.of(it) } ?: value
+            is StringValue -> value.value?.let(::shiftText)?.let { StringValue.of(it) } ?: value
             is ObjectValue -> value.transform { builder -> builder.objectFields(value.objectFields.map { field -> field.transform { it.value(shiftValue(field.value)) } }) }
             is ArrayValue -> value.transform { it.values(value.values.map(::shiftValue)) }
             else -> value
