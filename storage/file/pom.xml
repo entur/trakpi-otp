@@ -15,7 +15,7 @@
         <kotlin.version>2.3.21</kotlin.version>
         <trakpi.version>1.0.0-SNAPSHOT</trakpi.version>
         <serialization.version>1.11.0</serialization.version>
-        <junit.version>5.11.4</junit.version>
+        <junit.version>6.1.3</junit.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
